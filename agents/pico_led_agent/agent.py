@@ -7,6 +7,7 @@ to control the onboard LED.
 import os
 from dotenv import load_dotenv
 from google.adk.agents.llm_agent import Agent
+from google.adk.models.lite_llm import LiteLlm
 from google.adk.tools.mcp_tool import McpToolset
 from google.adk.tools.mcp_tool.mcp_session_manager import (
     StdioConnectionParams,
@@ -32,7 +33,7 @@ pico_tools = McpToolset(
 
 # Define the root agent (required entry point for Google ADK)
 root_agent = Agent(
-    model="gemini-2.5-flash",
+    model=LiteLlm(model="anthropic/claude-haiku-4-5-20251001"),
     name="pico_led_agent",
     description="Agent that controls a Raspberry Pi Pico's onboard LED via MCP",
     instruction="You are a helpful assistant that can control a Raspberry Pi Pico's onboard LED. "
