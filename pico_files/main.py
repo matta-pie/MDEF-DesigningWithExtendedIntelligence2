@@ -17,11 +17,11 @@ from mcp_server import MCPServer
 # Initialize MCP Server
 mcp = MCPServer(name="pico2w-iot-server", version="1.0.0")
 
-# Example 1: Register LED control tool using decorator
-led = Pin("LED", Pin.OUT)
+# Onboard LED
+led_onboard = Pin("LED", Pin.OUT)
 
 @mcp.tool(
-    name="led_control",
+    name="led_onboard",
     description="Control the onboard LED on the Pico 2 W",
     input_schema={
         "type": "object",
@@ -35,17 +35,80 @@ led = Pin("LED", Pin.OUT)
         "required": ["state"]
     }
 )
-def led_control(state):
-    """Control the LED"""
+def led_onboard_control(state):
+    """Control the onboard LED"""
     if state == "on":
-        led.on()
+        led_onboard.on()
         return {"status": "success", "led_state": "on"}
     elif state == "off":
-        led.off()
+        led_onboard.off()
         return {"status": "success", "led_state": "off"}
     elif state == "toggle":
-        led.toggle()
+        led_onboard.toggle()
         return {"status": "success", "led_state": "toggled"}
+
+
+# External LED on GP02
+led_external = Pin(2, Pin.OUT)
+
+@mcp.tool(
+    name="led_external",
+    description="Control the external LED connected to GPIO2 (GP02)",
+    input_schema={
+        "type": "object",
+        "properties": {
+            "state": {
+                "type": "string",
+                "enum": ["on", "off", "toggle"],
+                "description": "LED state to set"
+            }
+        },
+        "required": ["state"]
+    }
+)
+def led_external_control(state):
+    """Control the external LED on GP02"""
+    if state == "on":
+        led_external.on()
+        return {"status": "success", "led_state": "on"}
+    elif state == "off":
+        led_external.off()
+        return {"status": "success", "led_state": "off"}
+    elif state == "toggle":
+        led_external.toggle()
+        return {"status": "success", "led_state": "toggled"}
+
+
+
+# DHT11 Temperature & Humidity Sensor on GPIO3
+
+@mcp.tool(
+    name="read_temperature",
+    description="Read temperature and humidity from DHT11 sensor connected to GPIO3",
+    input_schema={
+        "type": "object",
+        "properties": {}
+    }
+)
+def read_temperature():
+    """Read DHT11 sensor on GPIO3"""
+    try:
+        from dht import DHT11
+        sensor = DHT11(Pin(3))
+        sensor.measure()
+        return {
+            "status": "success",
+            "temperature_c": sensor.temperature(),
+            "humidity_percent": sensor.humidity(),
+            "sensor_type": "DHT11",
+            "gpio_pin": 3
+        }
+    except OSError as e:
+        return {
+            "status": "error",
+            "error": str(e),
+            "message": "Failed to read DHT11 sensor. Check wiring and connections."
+        }
 
 
 # Main execution
@@ -206,29 +269,3 @@ if __name__ == "__main__":
 #         "uptime_ms": time.ticks_ms()
 #     })
 
-# # Example 7: Temperature sensor (if you have one connected)
-# # Uncomment and modify if you have a sensor like DHT22 or DS18B20
-# """
-# @mcp.tool(
-#     name="read_temperature",
-#     description="Read temperature from DHT22 sensor",
-#     input_schema={
-#         "type": "object",
-#         "properties": {
-#             "pin": {
-#                 "type": "integer",
-#                 "description": "GPIO pin where DHT22 is connected"
-#             }
-#         },
-#         "required": ["pin"]
-#     }
-# )
-# def read_temperature(pin):
-#     from dht import DHT22
-#     sensor = DHT22(Pin(pin))
-#     sensor.measure()
-#     return {
-#         "temperature_c": sensor.temperature(),
-#         "humidity": sensor.humidity()
-#     }
-# """

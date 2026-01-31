@@ -30,7 +30,7 @@ GOOGLE_API_KEY=your-api-key-here
 
 Run the agent:
 ```bash
-uv run adk run pico_led_agent
+uv run adk run pico_test_agent
 ```
 
 Or use the web interface:
