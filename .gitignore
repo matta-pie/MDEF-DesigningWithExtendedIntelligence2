@@ -3,3 +3,5 @@
 .adk
 .env
 .venv
+.vscode
+.claude

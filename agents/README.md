@@ -30,12 +30,12 @@ GOOGLE_API_KEY=your-api-key-here
 
 Run the agent:
 ```bash
-uv run python agent.py
+uv run adk run pico_led_agent
 ```
 
-Or use the installed script:
+Or use the web interface:
 ```bash
-uv run pico-led-agent
+uv run adk web
 ```
 
 Then interact with the agent:

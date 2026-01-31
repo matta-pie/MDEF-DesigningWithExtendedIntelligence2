@@ -4,48 +4,15 @@ Example usage of Micro-MCP library for Raspberry Pi Pico 2 W
 This file demonstrates how to use the Micro-MCP library to create
 a custom MCP server with your own tools and resources.
 
-Installation:
-    import mip
-    mip.install("github:yourusername/micro-mcp")
-    
-    Then copy this example to your device and customize it.
+This version uses USB serial communication instead of WiFi/HTTP.
 """
 
 import json
 import time
 
-import network
 from machine import Pin
 
-from micro_mcp import MCPServer
-
-# WiFi Configuration
-WIFI_SSID = "D1J0Z4"
-WIFI_PASSWORD = "dieter_250"
-
-def connect_wifi():
-    """Connect to WiFi network"""
-    wlan = network.WLAN(network.STA_IF)
-    wlan.active(True)
-    
-    if not wlan.isconnected():
-        print("Connecting to WiFi:", WIFI_SSID)
-        wlan.connect(WIFI_SSID, WIFI_PASSWORD)
-        
-        timeout = 20
-        while not wlan.isconnected() and timeout > 0:
-            print(".", end="")
-            time.sleep(1)
-            timeout -= 1
-        print()
-    
-    if wlan.isconnected():
-        ip = wlan.ifconfig()[0]
-        print("Connected! IP:", ip)
-        return ip
-    else:
-        print("Failed to connect to WiFi")
-        return None
+from mcp_server import MCPServer
 
 # Initialize MCP Server
 mcp = MCPServer(name="pico2w-iot-server", version="1.0.0")
@@ -83,15 +50,10 @@ def led_control(state):
 
 # Main execution
 if __name__ == "__main__":
-    # Connect to WiFi
-    ip = connect_wifi()
-    if not ip:
-        print("Cannot start without WiFi")
-    else:
-        print("Ready to start MCP server!")
-        print(f"Server will be available at http://{ip}:8080")
-        # Start the MCP server
-        mcp.run(port=8080)
+    import sys
+    print("Starting MCP server over USB serial...", file=sys.stderr)
+    # Start the MCP server in stdio mode (USB serial)
+    mcp.run_stdio()
 
 
 

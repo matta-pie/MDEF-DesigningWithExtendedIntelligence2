@@ -143,11 +143,25 @@ class MCPServer:
         """Execute a registered tool"""
         if tool_name not in self._tools:
             return {"error": f"Tool not found: {tool_name}"}
-        
+
         try:
             handler = self._tools[tool_name]["handler"]
-            # Call handler with arguments as kwargs
-            result = handler(**arguments)
+
+            # MicroPython compatibility: Try kwargs first, fall back to positional args
+            try:
+                result = handler(**arguments)
+            except TypeError:
+                # If kwargs don't work, try positional arguments
+                # Extract values in the order they appear in the schema
+                schema = self._tools[tool_name]["schema"]["inputSchema"]
+                if "properties" in schema:
+                    param_names = list(schema["properties"].keys())
+                    param_values = [arguments.get(name) for name in param_names]
+                    result = handler(*param_values)
+                else:
+                    # No parameters
+                    result = handler()
+
             return result
         except Exception as e:
             return {"error": f"Tool execution failed: {str(e)}"}
@@ -167,19 +181,15 @@ class MCPServer:
     
     def _handle_jsonrpc(self, request):
         """Handle a JSON-RPC 2.0 request"""
+        import sys
         try:
             method = request.get("method")
             params = request.get("params", {})
             req_id = request.get("id")
-            
-            print(f"JSONRPC METHOD: {method}")
-            print(f"JSONRPC PARAMS: {params}")
-            print(f"JSONRPC ID: {req_id}")
-            
+
             if method == "initialize":
                 # Generate session ID
                 self._session_id = binascii.hexlify(unique_id()).decode() + "-" + str(time.ticks_ms())
-                print(f"GENERATED SESSION ID: {self._session_id}")
                 
                 response = {
                     "jsonrpc": "2.0",
@@ -193,11 +203,9 @@ class MCPServer:
                         }
                     }
                 }
-                print(f"INITIALIZE RESPONSE: {response}")
-            
+
             elif method == "initialized":
                 # Client confirms initialization
-                print("CLIENT CONFIRMED INITIALIZATION")
                 response = None  # No response needed for notification
             
             elif method == "tools/list":
@@ -585,4 +593,83 @@ class MCPServer:
                 self._handle_request(client)
             except Exception as e:
                 print("Error:", e)
+
+    def run_stdio(self):
+        """
+        Start the MCP server using stdin/stdout transport
+
+        This mode reads line-delimited JSON-RPC messages from stdin and
+        writes responses to stdout. Designed for USB serial communication.
+        """
+        import sys
+
+        print("=" * 50, file=sys.stderr)
+        print("MCP Server:", self.server_info["name"], file=sys.stderr)
+        print("Version:", self.server_info["version"], file=sys.stderr)
+        print("Protocol:", self.protocol_version, file=sys.stderr)
+        print("Transport: stdio (USB Serial)", file=sys.stderr)
+        print("Registered tools:", len(self._tools), file=sys.stderr)
+        print("Registered resources:", len(self._resources), file=sys.stderr)
+        print("=" * 50, file=sys.stderr)
+        print("Ready - reading from stdin...", file=sys.stderr)
+
+        # Main stdio loop
+        while True:
+            try:
+                # Read line-delimited JSON from stdin
+                line = sys.stdin.readline()
+                if not line:  # EOF
+                    print("EOF on stdin - shutting down", file=sys.stderr)
+                    break
+
+                line = line.strip()
+                if not line:
+                    continue
+
+                try:
+                    # Parse JSON-RPC request
+                    request = json.loads(line)
+
+                    # Handle batch or single request
+                    if isinstance(request, list):
+                        # Batch request
+                        responses = []
+                        for req in request:
+                            resp = self._handle_jsonrpc(req)
+                            if resp:  # None for notifications
+                                responses.append(resp)
+                        if responses:
+                            response_line = json.dumps(responses)
+                        else:
+                            continue  # All were notifications
+                    else:
+                        # Single request
+                        response = self._handle_jsonrpc(request)
+                        if response is None:
+                            # Notification - no response
+                            continue
+                        response_line = json.dumps(response)
+
+                    # Write response to stdout (line-delimited)
+                    # Note: MicroPython's stdout doesn't have flush(), but it's auto-flushed
+                    sys.stdout.write(response_line + "\n")
+
+                except (ValueError, KeyError) as e:
+                    # MicroPython raises ValueError for JSON parse errors
+                    print(f"JSON PARSE ERROR: {e}", file=sys.stderr)
+                    error_response = {
+                        "jsonrpc": "2.0",
+                        "error": {
+                            "code": -32700,
+                            "message": f"Parse error: {str(e)}"
+                        },
+                        "id": None
+                    }
+                    sys.stdout.write(json.dumps(error_response) + "\n")
+
+            except Exception as e:
+                print(f"ERROR: {e}", file=sys.stderr)
+                # MicroPython's print_exception doesn't take keyword arguments
+                import sys as sys_module
+                sys_module.print_exception(e)
 
