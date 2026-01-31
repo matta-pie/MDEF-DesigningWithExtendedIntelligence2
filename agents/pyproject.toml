@@ -1,0 +1,12 @@
+[project]
+name = "pico-led-agent"
+version = "0.1.0"
+description = "Google ADK agent for controlling Raspberry Pi Pico LED via MCP"
+requires-python = ">=3.13"
+dependencies = [
+    "google-adk>=1.23.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.scripts]
+pico-led-agent = "agent:main"
