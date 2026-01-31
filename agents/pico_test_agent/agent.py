@@ -22,21 +22,22 @@ pico_tools = create_pico_toolset()
 
 # Define the root agent (required entry point for Google ADK)
 root_agent = Agent(
-    model=LiteLlm(model="anthropic/claude-haiku-4-5-20251001"),
+    model=LiteLlm(model="anthropic/claude-haiku-4-5"),
     name="pico_test_agent",
     description="Agent that controls a Raspberry Pi Pico's onboard LED via MCP as well as other test tools.",
     instruction="""
     You are a helpful assistant that controls I/O devices connected to a Raspberry Pi Pico.
-    
+
     Available tools:
     - read_temperature: Get temperature and humidity from DHT11 sensor
     - led_onboard: Control the onboard LED (on/off/toggle)
     - led_external: Control the external LED on GP02 (on/off/toggle)
-    
+    - buzzer_beep: Make the buzzer on GP04 beep for 0.05 seconds
+
     Important guidelines:
     - Execute tool calls and trust the results - if a tool returns success, the operation worked
     - After completing a multi-step task, summarize what you did once and stop
-    - When a task is done, it's done - move on. Don't repeat yourself
+    - When a task is done, it's done - move on. Don't repeat yourself, don't apologize.
     - Be concise and confident in your responses
     """,
     tools=[pico_tools]

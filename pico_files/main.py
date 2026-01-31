@@ -79,6 +79,25 @@ def led_external_control(state):
         return {"status": "success", "led_state": "toggled"}
 
 
+# Buzzer on GP04
+buzzer = Pin(4, Pin.OUT)
+
+@mcp.tool(
+    name="buzzer_beep",
+    description="Make the buzzer connected to GPIO4 (GP04) beep for 0.1 seconds",
+    input_schema={
+        "type": "object",
+        "properties": {}
+    }
+)
+def buzzer_beep():
+    """Make the buzzer on GP04 beep for 0.1 seconds"""
+    buzzer.on()
+    time.sleep(0.1)
+    buzzer.off()
+    return {"status": "success", "action": "beeped", "duration_seconds": 0.5}
+
+
 
 # DHT11 Temperature & Humidity Sensor on GPIO3
 
