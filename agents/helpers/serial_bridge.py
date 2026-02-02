@@ -9,8 +9,10 @@ messages between stdin/stdout (Google ADK) and the serial port (Pico).
 Usage:
     python3 serial_bridge.py <serial_port>
 
-Example:
-    python3 serial_bridge.py /dev/tty.usbmodem14101
+Examples:
+    macOS:   python3 serial_bridge.py /dev/tty.usbmodem14101
+    Linux:   python3 serial_bridge.py /dev/ttyACM0
+    Windows: python serial_bridge.py COM3
 """
 
 import sys
@@ -18,6 +20,7 @@ import json
 import serial
 import select
 import glob
+import platform
 from typing import Optional
 
 
@@ -25,11 +28,43 @@ def find_pico_port() -> Optional[str]:
     """
     Attempt to find the Pico's serial port automatically.
     Returns the first matching port or None if not found.
+    Supports Windows (COM ports), macOS, and Linux.
     """
-    ports = glob.glob("/dev/tty.usbmodem*")
-    if ports:
-        return ports[0]
-    return None
+    system = platform.system()
+
+    if system == "Windows":
+        # On Windows, scan common COM ports (COM3-COM20)
+        # COM1 and COM2 are usually reserved for legacy hardware
+        for i in range(3, 21):
+            port = f"COM{i}"
+            try:
+                # Try to open the port briefly to check if it exists and is accessible
+                test_serial = serial.Serial(port, timeout=0)
+                test_serial.close()
+                return port
+            except (serial.SerialException, OSError):
+                # Port doesn't exist or is in use
+                continue
+        return None
+
+    else:
+        # macOS/Linux: try common USB serial patterns
+        # macOS: /dev/tty.usbmodem* (Pico shows up here)
+        ports = glob.glob("/dev/tty.usbmodem*")
+        if ports:
+            return ports[0]
+
+        # Linux: /dev/ttyACM* (common for Pico on Linux)
+        ports = glob.glob("/dev/ttyACM*")
+        if ports:
+            return ports[0]
+
+        # Linux alternative: /dev/ttyUSB*
+        ports = glob.glob("/dev/ttyUSB*")
+        if ports:
+            return ports[0]
+
+        return None
 
 
 def log(message: str):
@@ -44,7 +79,10 @@ def main():
         if not port:
             log("ERROR: No serial port specified and auto-discovery failed")
             log("Usage: python3 serial_bridge.py <serial_port>")
-            log("Example: python3 serial_bridge.py /dev/tty.usbmodem14101")
+            log("Examples:")
+            log("  macOS:   python3 serial_bridge.py /dev/tty.usbmodem14101")
+            log("  Linux:   python3 serial_bridge.py /dev/ttyACM0")
+            log("  Windows: python serial_bridge.py COM3")
             sys.exit(1)
         log(f"Auto-discovered Pico port: {port}")
     else:
